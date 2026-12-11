@@ -1,0 +1,26 @@
+# Секреты и сессии Telegram
+.env
+.env.*
+!.env.example
+*.session
+*.session-journal
+
+# Собранные данные, БД, архивы, отчёты
+data/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Прочее
+.vscode/
+.idea/
+*.log
+Thumbs.db
+.DS_Store
+
+# Архивы для передачи
+peredacha/

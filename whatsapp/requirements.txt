@@ -1,0 +1,4 @@
+# общая часть (база, фильтр, AI) — как у сборщика Telegram
+-r ../tg/requirements.txt
+# WhatsApp: протокол связанных устройств, как WhatsApp Web (whatsmeow)
+neonize==0.10.0

@@ -1,0 +1,10 @@
+telethon>=1.36
+sqlalchemy>=2.0
+pydantic>=2.7
+pydantic-settings>=2.3
+openpyxl>=3.1
+qrcode>=8.0
+# Только для AI_PROVIDER=claude
+anthropic>=0.40
+# Тесты
+pytest>=8.0

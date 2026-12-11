@@ -1,0 +1,6 @@
+{
+  "executionEnvironments": [
+    { "root": "whatsapp", "extraPaths": ["tg", "whatsapp"] },
+    { "root": "tg", "extraPaths": ["tg"] }
+  ]
+}
