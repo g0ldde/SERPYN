@@ -41,6 +41,32 @@
       : `<a class="acc-btn ok" href="#accounts">${icon('check')} Telegram и WhatsApp подключены</a>`;
   };
 
+  /* Запуск сборщиков с локального сайта: окно run.bat открывается на этом компьютере. Сайт в интернете так не умеет. */
+  const LOCAL = !!(window.SERPIN_CONFIG || {}).local;
+  let procs = null, procsAt = 0;
+  async function loadProcs(force) {
+    if (!LOCAL || (!force && Date.now() - procsAt < 5000)) return;
+    procsAt = Date.now();
+    try {
+      const before = JSON.stringify(procs);
+      procs = await S.rest('collectors', 'select=*');
+      if (JSON.stringify(procs) !== before) S.render();
+    } catch (e) { /* сайт перезапускается */ }
+  }
+  /** Кнопки «Запустить» для сборщиков, которые не работают; пусто, если всё запущено или сайт не локальный. */
+  S.launchButtons = (only, big) => {
+    if (!LOCAL || !procs) { loadProcs(); return ''; }
+    const st = { telegram: stateOf('collector').s, whatsapp: stateOf('whatsapp').s };
+    const list = procs.filter(p => (!only || p.key === only) && p.can_start);
+    const btn = p => p.running ? '' : p.starting
+      ? `<button class="btn${big ? ' huge' : ''}" disabled>${icon('refresh')} ${esc(p.title)}: окно открывается…</button>`
+      : `<button class="btn primary${big ? ' huge' : ''}" data-launch="${esc(p.key)}">${icon('play')} Запустить сбор ${esc(p.title)}</button>`;
+    const off = list.filter(p => !p.running && !(st[p.key] === 'ok' && !p.starting));
+    if (!off.length) return '';
+    const both = !only && off.filter(p => !p.starting).length === 2 ? `<button class="btn" data-launch="all">${icon('play')} Запустить оба</button>` : '';
+    return `<div class="launch">${off.map(btn).join('')}${both}<span class="small muted">Откроется окно сборщика на этом компьютере. Закроете окно — сбор остановится.</span></div>`;
+  };
+
   const STATE_TEXT = {
     ok: ['ok', 'Вход выполнен — сбор идёт'], qr: ['warn', 'Ждёт вход по QR'], password: ['warn', 'Нужен облачный пароль'],
     banned: ['bad', 'Временная блокировка WhatsApp'], off: ['bad', 'Сборщик не запущен'],
@@ -74,7 +100,7 @@
     return `<div class="card acc-card">
       <div class="acc-top"><span class="acc-logo ${tg ? 'tg' : 'wa'}">${icon(tg ? 'monitoring' : 'whatsapp')}</span>
         <div><h2>${name}</h2><div class="acc-state ${cls}">${txt}</div></div></div>
-      ${st.s === 'ok' ? '' : `<button class="btn primary huge" data-acc-login="${plat}">${icon('key')} Войти в ${name}</button>`}
+      ${st.s === 'off' && S.launchButtons(plat) ? S.launchButtons(plat, true) : st.s === 'ok' ? '' : `<button class="btn primary huge" data-acc-login="${plat}">${icon('key')} Войти в ${name}</button>`}
       ${body}</div>`;
   }
 
@@ -83,7 +109,18 @@
       <p class="desc">Аккаунты, через которые система читает Telegram и WhatsApp. Нажмите «Войти» и отсканируйте QR телефоном этого аккаунта. Сессия сохраняется на компьютере сборщика — повторный вход не нужен, пока сессию не завершат на телефоне.</p></div></div>
     <div class="acc-grid">${card('telegram')}${card('whatsapp')}</div>`);
 
-  document.addEventListener('click', e => {
+  document.addEventListener('click', async e => {
+    const l = e.target.closest('[data-launch]');
+    if (l) {
+      l.disabled = true;
+      try {
+        procs = await S.restWrite('POST', 'collectors', { target: l.dataset.launch });
+        S.toast(l.dataset.launch === 'all' ? 'Открываются окна сборщиков Telegram и WhatsApp' : 'Открывается окно сборщика. Через минуту здесь появится «работает» или QR для входа');
+      } catch (err) { S.toast(err.message, true); }
+      procsAt = Date.now();
+      S.render();
+      return;
+    }
     const b = e.target.closest('[data-acc-login]');
     if (b) {
       open[b.dataset.accLogin] = true;
@@ -100,6 +137,7 @@
   // пока открыта страница входа (или нужен вход) — состояние и QR каждые 4 с
   let busy = false;
   setInterval(async () => {
+    if (!document.hidden && /^#(accounts|overview)?$/.test(location.hash)) loadProcs();
     if (busy || document.hidden || !S.D.m || !/^#accounts/.test(location.hash)) return;
     busy = true;
     try {

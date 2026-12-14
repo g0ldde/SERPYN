@@ -1,6 +1,18 @@
 {
+  "pythonVersion": "3.11",
   "executionEnvironments": [
-    { "root": "whatsapp", "extraPaths": ["tg", "whatsapp"] },
-    { "root": "tg", "extraPaths": ["tg"] }
+    {
+      "root": "whatsapp",
+      "extraPaths": [
+        "tg",
+        "whatsapp"
+      ]
+    },
+    {
+      "root": "tg",
+      "extraPaths": [
+        "tg"
+      ]
+    }
   ]
 }

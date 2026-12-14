@@ -225,10 +225,19 @@ def main() -> None:
         return
     if args.cmd in ("login", "chats", "collect", "watch", "join", "media"):
         if need_keys():
+            from serpin_tg.launcher import LOCKS, Lock
+            lock = Lock(LOCKS["telegram"], "Сборщик Telegram") if args.cmd in ("collect", "watch") else None
+            try:
+                lock and lock.__enter__()  # два сборщика на одной сессии отключают друг друга
+            except RuntimeError as e:
+                say(str(e))
+                raise SystemExit(1)
             try:
                 asyncio.run(tg_command(args))
             except KeyboardInterrupt:
                 say("Остановлено. Собранное сохранено.")
+            finally:
+                lock and lock.__exit__(None, None, None)
         return
     from sqlalchemy import func, select
     from serpin_tg.models import Channel, Message

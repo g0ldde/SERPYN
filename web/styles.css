@@ -495,3 +495,7 @@ label.chip { cursor: pointer; }
 .osint-title svg, #osint p a svg { width: 14px; height: 14px; }
 .osint-item blockquote { margin: 8px 0 0; padding: 2px 0 2px 12px; border-left: 2px solid var(--border); white-space: pre-wrap; overflow-wrap: anywhere; }
 .osint-item .post-foot { justify-content: space-between; }
+
+/* запуск сборщиков с локального сайта */
+.launch { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 16px; }
+.acc-card .launch { margin: 0; }

@@ -103,3 +103,27 @@ def test_outage_logged_once():
     assert f.filter(a) and "работаем локально" in a.getMessage()
     assert not f.filter(rec())
     assert f.filter(logging.LogRecord("serpin.control", 30, "", 0, "другое", (), None))
+
+
+def test_collectors_launch(tmp_path, monkeypatch):
+    """Кнопка «Запустить сбор»: открывает run.bat один раз; пока окно держит замок, второе нажатие ничего не запускает."""
+    from serpin_tg import launcher
+    opened = []
+    monkeypatch.setattr(launcher.os, "name", "nt")
+    monkeypatch.setattr(launcher.os, "startfile", lambda p: opened.append(p), raising=False)
+    bat = tmp_path / "run.bat"
+    bat.write_text("@echo off")
+    monkeypatch.setattr(launcher, "BATS", {"telegram": bat, "whatsapp": bat})
+    monkeypatch.setattr(launcher, "LOCKS", {"telegram": tmp_path / "tg.lock", "whatsapp": tmp_path / "wa.lock"})
+    monkeypatch.setattr(launcher, "_started", {})
+    assert not any(s["running"] or s["starting"] for s in launcher.status())
+    launcher.start(["telegram"])
+    launcher.start(["telegram"])  # повторное нажатие, пока окно открывается
+    assert len(opened) == 1 and next(s for s in launcher.status() if s["key"] == "telegram")["starting"]
+    with launcher.Lock(launcher.LOCKS["whatsapp"]):  # окно WhatsApp уже работает
+        assert next(s for s in launcher.status() if s["key"] == "whatsapp")["running"]
+        launcher.start(["whatsapp"])
+    assert len(opened) == 1
+    import pytest
+    with pytest.raises(ValueError):
+        launcher.start(["evil"])

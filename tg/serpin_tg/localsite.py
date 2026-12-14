@@ -174,6 +174,9 @@ def table(tbl: str) -> list[dict]:
     if tbl == "registry_sources":
         from serpin_tg import autopilot
         return autopilot.sources()
+    if tbl == "collectors":
+        from serpin_tg import launcher
+        return launcher.status()
     if tbl not in WRITABLE + ("audit_log", "site_snapshots", "ai_commands", "osint_runs", "osint_findings"):
         raise Refused(f"нет таблицы {tbl}", 404, "PGRST205")
     with _db() as c:
@@ -455,6 +458,16 @@ def write(method: str, tbl: str, params: list[tuple[str, str]], body) -> list[di
         from serpin_tg import autopilot
         autopilot.refresh()
         return []
+    if tbl == "collectors" and method == "POST":
+        from serpin_tg import launcher
+        names = list(launcher.NAMES) if body.get("target") == "all" else [str(body.get("target"))]
+        try:
+            out = launcher.start(names)
+        except (RuntimeError, ValueError) as e:
+            raise Refused(str(e)) from None
+        with _db() as c:
+            _audit(c, "start", "collectors", ",".join(names))
+        return out
     if tbl == "wa_commands":
         raise Refused("В локальном режиме команды WhatsApp с сайта не работают: перезапустите whatsapp\\run.bat")
     if tbl == "chat_queue" and method == "POST":

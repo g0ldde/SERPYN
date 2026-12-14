@@ -64,6 +64,7 @@
       <div class="page-head"><div><h1>Главная</h1>
         <p class="desc">Состояние мониторинга по Республике Казахстан: работают ли сборщики Telegram и WhatsApp, что требует внимания, ключевые цифры, карта и динамика. Данные обновляются сами раз в ${S.CFG.refreshSeconds} с.</p></div>
         <div class="toolbar quick"><a class="btn" href="#accounts">${icon('key')} Вход в аккаунты</a><a class="btn" href="#queue">${icon('plus')} Добавить чат Telegram</a><a class="btn" href="#whatsapp">${icon('whatsapp')} Группы WhatsApp</a><a class="btn primary" href="#graph">${icon('graph')} Граф связей</a></div></div>
+      ${S.launchButtons ? S.launchButtons() : ''}
       <div class="status-row">
         ${tile(tg[0], 'monitoring', `Telegram: ${tg[1]}`, tg[2], tg[0] === 'ok' ? 'Открыть' : 'Войти', tg[0] === 'ok' ? '#monitoring' : '#accounts')}
         ${tile(wa[0], 'whatsapp', `WhatsApp: ${wa[1]}`, wa[2], wa[0] === 'ok' ? 'Открыть' : 'Войти', wa[0] === 'ok' ? '#whatsapp' : '#accounts')}
